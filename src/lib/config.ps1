@@ -15,10 +15,12 @@ foreach ($d in $script:DataDir, $script:CacheDir) {
 $DefaultConfig = [ordered]@{
     sessionMode    = 'model'   # what "this session" counts: 'model' - since a model load or switch; 'server' - since the server started
     autoDetect     = $true     # find LM Studio's log folders by itself (server-logs and apps\*\server-logs)
-    logDirs        = @()       # more server-logs folders to read, e.g. another LM Studio home
+    logDirs        = @()       # more server-logs folders to read, e.g. llama.cpp's (menu: Log folders...)
     apiUrl         = 'http://127.0.0.1:1234'  # LM Studio's local server, asked what is loaded
     apiToken       = ''        # only if your LM Studio API requires a token
     apiSeconds     = 30        # how often to ask (LM Studio writes each answer into its log)
+    llamaUrl       = 'http://127.0.0.1:8099'  # a llama.cpp server to ask as well; empty - none
+    llamaKeyFile   = '%USERPROFILE%\.llamacpp\api-key.txt'  # file with its API key, if it needs one
     refreshSeconds = 2         # how often the window redraws
     backfillDays   = 0         # first run: read this many days of old logs; 0 - all of them
     speedScale     = 80        # tokens/s that fills the speed bar

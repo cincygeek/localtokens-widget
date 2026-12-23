@@ -41,7 +41,7 @@ if (-not ('LocalTokens.LogMonitor' -as [type])) {
     Add-Type -Path (Join-Path $script:SrcRoot 'LogReader.cs')
 }
 
-foreach ($m in 'config', 'sources', 'view', 'theme', 'tray') { . (Join-Path $script:SrcRoot "lib\$m.ps1") }
+foreach ($m in 'config', 'logfolder', 'llamacpp', 'sources', 'view', 'theme', 'folders', 'tray') { . (Join-Path $script:SrcRoot "lib\$m.ps1") }
 
 # ---------------------------------------------------------------- window ----
 
@@ -162,7 +162,9 @@ $timer.add_Tick({
         }
         Collect-ApiProbe
         if (([datetime]::Now - $script:ApiTry).TotalSeconds -ge [double]$script:Cfg.apiSeconds) { Start-ApiProbe }
+        Update-LlamaProbe $script:Cfg.llamaUrl $script:Cfg.llamaKeyFile
         Update-View
+        Update-LlamaNote
     } catch {
         Write-AppLog "tick: $($_.Exception.Message) $($_.InvocationInfo.PositionMessage)"
     }

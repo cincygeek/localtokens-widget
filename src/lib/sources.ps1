@@ -127,7 +127,8 @@ function Collect-ApiProbe {
     try { $j = $t.Result | ConvertFrom-Json } catch { $script:ApiOk = $false; return }
     $script:Loaded = @($j.data | Where-Object { $_ -and $_.state -eq 'loaded' } | ForEach-Object {
         @{ id = [string]$_.id; type = [string]$_.type; quant = [string]$_.quantization
-           ctx = $(if ($_.loaded_context_length) { [long]$_.loaded_context_length } else { [long]$_.max_context_length }) }
+           ctx = $(if ($_.loaded_context_length) { [long]$_.loaded_context_length } else { [long]$_.max_context_length })
+           state = 'loaded'; server = 'LM Studio' }
     })
     $script:ApiOk = $true
     $script:ApiAt = Get-Date

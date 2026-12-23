@@ -108,7 +108,10 @@ $miStartup.add_Click({ Set-StartWithWindows (-not (Test-StartWithWindows)) })
 $miExport = $menu.Items.Add('Export stats to CSV...')
 $miExport.add_Click({ Export-Stats })
 
-$miLogs = $menu.Items.Add('Open LM Studio log folder')
+$miFolders = $menu.Items.Add('Log folders and llama.cpp...')
+$miFolders.add_Click({ Show-FoldersWindow })
+
+$miLogs = $menu.Items.Add('Open current log folder')
 $miLogs.add_Click({
     $snap = $script:LastSnap
     $dir = $null
@@ -123,7 +126,7 @@ $miConfig.add_Click({ Start-Process notepad.exe $script:ConfigPath })
 $miReread = $menu.Items.Add('Re-read all logs')
 $miReread.add_Click({
     $r = [System.Windows.Forms.MessageBox]::Show(
-        "Forget the saved totals and read every LM Studio log again?`nThis can take a minute or two.",
+        "Forget the saved totals and read every log again?`nThis can take a minute or two.",
         'LocalTokens', 'OKCancel', 'Question')
     if ($r -eq 'OK') { Reset-Reader; Update-View }
 })

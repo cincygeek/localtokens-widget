@@ -124,6 +124,38 @@ try {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+Write-Host 'Checking pasted log folders'
+. (Join-Path $root 'src\lib\logfolder.ps1')
+if ($env:OS -eq 'Windows_NT') {
+    $main = Join-Path $fx 'main'
+    Check 'plain path'              (Resolve-LogFolder $main @()).dir $main
+    Check 'quoted, trailing slash'  (Resolve-LogFolder "  `"$main\`" " @()).dir $main
+    Check 'month folder'            (Resolve-LogFolder "$main\2026-07" @()).dir $main
+    Check 'log file'                (Resolve-LogFolder "$main\2026-07\2026-07-01.1.log" @()).dir $main
+    Check 'accepted'                (Resolve-LogFolder $main @()).problem ''
+    Check 'already read'            (Resolve-LogFolder $main.ToUpper() @($main)).problem 'known'
+    Check 'holds a folder read'     (Resolve-LogFolder $fx @($main)).problem 'known'
+    Check 'sibling is not known'    (Resolve-LogFolder $main @("${main}2")).problem ''
+    Check 'missing'                 (Resolve-LogFolder "$fx\nope" @()).problem 'missing'
+    Check 'not a path'              (Resolve-LogFolder 'a|b<c' @()).problem 'missing'
+    Check 'no logs'                 (Resolve-LogFolder (Join-Path $root 'src') @()).problem 'nologs'
+    Check 'empty'                   (Resolve-LogFolder ' ' @()).problem 'empty'
+}
+
+Write-Host 'Checking the llama.cpp model list'
+. (Join-Path $root 'src\lib\llamacpp.ps1')
+$ml = @(ConvertFrom-LlamaModels '{"data":[
+  {"id":"a","status":{"value":"unloaded"},"context_length":65536},
+  {"id":"b","status":{"value":"sleeping"},"context_length":1,"meta":{"n_ctx":65536,"ftype":"Q3_K - Medium"}},
+  {"id":"c","status":{"value":"loading"},"context_length":4096},
+  {"id":"d","meta":{"n_ctx":8192,"ftype":"Q8_0"}}]}')
+Check 'unloaded left out'  (@($ml | ForEach-Object { $_.id }) -join ',') 'b,c,d'
+Check 'states'             (@($ml | ForEach-Object { $_.state }) -join ',') 'sleeping,loading,loaded'
+Check 'context'            (@($ml | ForEach-Object { $_.ctx }) -join ',') '65536,4096,8192'
+Check 'quantization'       (@($ml | ForEach-Object { $_.quant }) -join ',') 'Q3_K_M,,Q8_0'
+Check 'no address'         (Get-LlamaSummary '') 'not set'
+Check 'no answer'          (Get-LlamaSummary 'http://127.0.0.1:1') 'not reachable'
+
 Write-Host 'Checking model labels'
 # view.ps1 only defines data and functions at load.
 . (Join-Path $root 'src\lib\view.ps1')
@@ -154,6 +186,13 @@ if ($env:OS -eq 'Windows_NT' -and [System.Threading.Thread]::CurrentThread.Apart
                 'LivePanel', 'ReportPanel', 'TabLive', 'TabReports', 'PeriodBar', 'RpBig', 'RpChart', 'RpStats', 'RpModels', 'RpExport') {
         Check "element $n" ($null -ne $w.FindName($n)) $true
     }
+}
+
+if ($env:OS -eq 'Windows_NT' -and [System.Threading.Thread]::CurrentThread.ApartmentState -eq 'STA') {
+    Write-Host 'Loading folders.xaml'
+    [xml]$x = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\folders.xaml')
+    $w = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $x))
+    foreach ($n in 'Root', 'Close', 'List', 'Path', 'Browse', 'Add', 'Msg', 'LlamaNote', 'LlamaUrl', 'LlamaKeyFile', 'LlamaSave') { Check "element $n" ($null -ne $w.FindName($n)) $true }
 }
 
 if ($failed) { Write-Host "$failed check(s) failed" -ForegroundColor Red; exit 1 }

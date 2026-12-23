@@ -109,7 +109,15 @@ generated tokens and how long each took. LocalTokens reads those lines.
 LM Studio's logs are in `%USERPROFILE%\.lmstudio\server-logs`. Some setups write to
 `%USERPROFILE%\.lmstudio\apps\<name>\server-logs` instead (for example `apps\bionic`),
 and a computer can have both. LocalTokens finds and reads all of them, each separately,
-and the window follows whichever server wrote last. Other folders can be added with `logDirs`.
+and the window follows whichever server wrote last. To add
+another folder, open the menu (gear or tray icon) → **Log folders and llama.cpp...** and paste its path.
+
+**llama.cpp:** paste the folder its server logs are in. The files must follow LM Studio's
+layout: named like `2026-12-22.1.log` (month subfolders are fine), with a `[date time]` and
+the model's name on the lines. Plain `llama-server` output has neither, so it needs a
+launcher script that adds them. The same window holds the server's address and the file
+with its API key: LocalTokens then also shows whether it runs and which model is loaded,
+loading or asleep. Asking doesn't wake a sleeping model.
 
 **If the numbers stay at zero while you use a model:** your server logs may not include
 the timing lines. Open a log file and search for `print_timing`. If it isn't there, raise
@@ -127,10 +135,12 @@ within a couple of seconds, without a restart. The common ones are also in the t
 |---|---|---|
 | `sessionMode` | `model` | `model`: a session restarts on a model load or switch. `server`: since the server started |
 | `autoDetect` | `true` | Find LM Studio's log folders automatically |
-| `logDirs` | `[]` | More server-logs folders to read, e.g. `["D:\\LMStudio\\server-logs"]` |
+| `logDirs` | `[]` | More server-logs folders to read; the **Log folders and llama.cpp...** window edits this list. E.g. `["D:\\LMStudio\\server-logs"]` |
 | `apiUrl` | `http://127.0.0.1:1234` | LM Studio's local server, used to list loaded models |
 | `apiToken` | `""` | Only if your LM Studio API requires a token |
 | `apiSeconds` | `30` | How often to ask which models are loaded. LM Studio logs each request, so keep it modest |
+| `llamaUrl` | `http://127.0.0.1:8099` | A llama.cpp server to ask as well, every 5 s; empty for none |
+| `llamaKeyFile` | `%USERPROFILE%\.llamacpp\api-key.txt` | File with its API key, if it needs one. Only the path is saved here |
 | `refreshSeconds` | `2` | How often the window redraws |
 | `backfillDays` | `0` | First run: how many days of old logs to read. `0` reads all of them |
 | `speedScale` | `80` | Tokens/s that fills the GEN SPEED bar |
@@ -157,10 +167,10 @@ within a couple of seconds, without a restart. The common ones are also in the t
 
 - **Nothing appears after double-clicking:** look in `%LOCALAPPDATA%\LocalTokens\error.log`.
   If the zip wasn't unblocked, unblock it (Install, step 2) and unzip again.
-- **"Server offline"**: LM Studio's server isn't running, or it's on another address
-  (set `apiUrl`).
+- **"Server offline"**: neither LM Studio's server nor the llama.cpp one answers, or they're on
+  other addresses (`apiUrl`, `llamaUrl`). Hover over the status for each one.
 - **"no LM Studio log folder found"**: LM Studio keeps its files somewhere else. Add the
-  server-logs folder to `logDirs`.
+  server-logs folder in the menu → **Log folders and llama.cpp...**
 
 ## Development
 
@@ -180,6 +190,9 @@ powershell -ExecutionPolicy Bypass -File tools\Package.ps1
 | `src\window.xaml` | The window's layout and colours |
 | `src\lib\config.ps1` | Settings |
 | `src\lib\sources.ps1` | Finding log folders, the reader's lifecycle, LM Studio's API |
+| `src\lib\logfolder.ps1` | Checking a pasted log folder |
+| `src\lib\llamacpp.ps1` | Asking a llama.cpp server what is loaded |
+| `src\lib\folders.ps1`, `src\folders.xaml` | The Log folders and llama.cpp window |
 | `src\lib\view.ps1` | Drawing the window |
 | `src\lib\theme.ps1` | Colour themes and background patterns |
 | `src\lib\tray.ps1` | Tray icon, menu, CSV export, Start with Windows |

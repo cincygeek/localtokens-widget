@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- llama.cpp server status next to LM Studio's: running or not, and which model is loaded, loading or asleep (`llamaUrl`, `llamaKeyFile`, also in the window below)
+- Log folders window (gear or tray menu -> **Log folders and llama.cpp...**): paste or browse to another server-logs folder, such as a llama.cpp server's, instead of editing `logDirs` by hand; see and remove the folders being read
+
 ## 0.2.0 - 2026-11-23
 
 - Reports tab: totals for the last 24 hours, today, the last 7 days, 30 days or 12 months, with the change from the period before, a chart by hour, day or month, a per-model breakdown, and a CSV export of just that period

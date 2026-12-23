@@ -115,7 +115,11 @@ function Update-View {
     $s = $script:Reader.GetSnapshot(([string]$script:Cfg.sessionMode) -ne 'server')
     $script:LastSnap = $s
     $apiFresh = Test-ApiFresh
-    $loaded = @($script:Loaded | Where-Object { $_ -and $_.type -ne 'embeddings' })
+    $llamaFresh = Test-LlamaFresh
+    # What both servers hold; an answer too old to trust counts as nothing.
+    $servers = @($(if ($apiFresh) { $script:Loaded }; if ($llamaFresh) { $script:LlamaModels }) | Where-Object { $_ })
+    $loaded = @($servers | Where-Object { $_.type -ne 'embeddings' -and $_.state -ne 'loading' })
+    $serverTip = "LM Studio: $(if ($apiFresh) { 'running' } else { 'not reachable' })`nllama.cpp: $(Get-LlamaSummary $script:Cfg.llamaUrl)"
 
     # --- status ---------------------------------------------------------------
     $offline = $false
@@ -125,15 +129,18 @@ function Update-View {
         $txt = 'Reading prompt'
         if ($s.LiveProgress -gt 0 -and $s.LiveProgress -lt 100) { $txt += '  {0:0}%' -f $s.LiveProgress }
         $UI.Status.Text = $txt; $dot = $Colors.warn
-    } elseif ($apiFresh -or ([datetime]::Now - $s.LastActivity).TotalMinutes -lt 2) {
+    } elseif ($llamaFresh -and @($script:LlamaModels | Where-Object { $_.state -eq 'loading' }).Count) {
+        $UI.Status.Text = 'Loading model'; $dot = $Colors.warn
+    } elseif ($apiFresh -or $llamaFresh -or ([datetime]::Now - $s.LastActivity).TotalMinutes -lt 2) {
         $UI.Status.Text = 'Idle'; $dot = $Colors.muted
     } else {
         $UI.Status.Text = 'Server offline'; $dot = $Colors.dead; $offline = $true
     }
     $UI.Dot.Fill = Get-Brush $dot
+    $UI.Status.ToolTip = $serverTip
     $multi = @($s.Sources | Where-Object { $_.Exists }).Count -gt 1
     $UI.SourceTag.Text = $(if ($multi) { $s.ActiveSource } else { '' })
-    $UI.SourceTag.ToolTip = $(if ($multi) { "Showing the LM Studio server that wrote to this log folder last" } else { $null })
+    $UI.SourceTag.ToolTip = $(if ($multi) { "Showing the server that wrote to this log folder last" } else { $null })
 
     # --- big number -----------------------------------------------------------
     if (-not $s.CaughtUp -and -not $s.HasData) {
@@ -167,7 +174,7 @@ function Update-View {
         $tip = switch ($s.SessionReason) {
             'load'   { "This session: since $m was loaded, $when" }
             'switch' { "This session: since requests switched to $m, $when" }
-            default  { "This session: since the LM Studio server started, $when" }
+            default  { "This session: since the server started, $when" }
         }
         if ($s.RunStart -gt [datetime]::MinValue) { $tip += "`nServer up $(Format-Since $s.RunStart)" }
         $tip
@@ -193,7 +200,7 @@ function Update-View {
     }
 
     $UI.Foot.Text = '{0} req  ·  {1:0}% cached' -f $s.Session.Req, $s.Session.CachePct
-    $UI.Foot.ToolTip = 'Share of prompt tokens LM Studio reused from its cache instead of processing again'
+    $UI.Foot.ToolTip = 'Share of prompt tokens reused from the server''s cache instead of processing again'
     $UI.FootRight.Text = "Today $(Format-Tok $s.Today.Tokens)"
 
     $UI.Stamp.Text = (Get-Date).ToString('h:mm:ss tt')
@@ -207,7 +214,7 @@ function Update-View {
     if ($UI.Details.Visibility -ne 'Visible' -or $UI.LivePanel.Visibility -ne 'Visible') { return }
     Set-HourlyBars $s.Hourly
     $key = "$($s.Today.Tokens)|$($s.AllTime.Req)|$(if ($s.Last) { $s.Last.At.Ticks })|$apiFresh|" +
-           "$(@($script:Loaded | ForEach-Object { $_.id }) -join ',')|$((Get-Date).Date.Ticks)"
+           "$llamaFresh|$script:LlamaDenied|$(@($servers | ForEach-Object { "$($_.server):$($_.id):$($_.state)" }) -join ',')|$((Get-Date).Date.Ticks)"
     if ($key -eq $script:DetKey) { return }
     $script:DetKey = $key
 
@@ -243,14 +250,20 @@ function Update-View {
     }
 
     $UI.LoadedList.Children.Clear()
-    if (-not $apiFresh) {
-        [void]$UI.LoadedList.Children.Add((New-Row 'LM Studio server not reachable' '' $Colors.muted "Asked $($script:Cfg.apiUrl)/api/v0/models"))
-    } elseif (-not @($script:Loaded).Count) {
+    if (-not $apiFresh -and -not $llamaFresh) {
+        [void]$UI.LoadedList.Children.Add((New-Row 'no server reachable' '' $Colors.muted "LM Studio: $($script:Cfg.apiUrl)`nllama.cpp: $($script:Cfg.llamaUrl)"))
+    } elseif (-not $servers.Count -and -not $script:LlamaDenied) {
         [void]$UI.LoadedList.Children.Add((New-Row 'nothing loaded' '' $Colors.muted))
     } else {
-        foreach ($m in $script:Loaded) {
-            $right = $(if ($m.type -eq 'embeddings') { 'embedding' } else { "$($m.quant)  ·  $(Format-Tok $m.ctx) ctx" })
-            [void]$UI.LoadedList.Children.Add((New-Row (Get-ShortModel $m.id) $right $Colors.text2 $m.id))
+        foreach ($m in $servers) {
+            $right = $(if ($m.type -eq 'embeddings') { 'embedding' } else { @(@($m.quant, "$(Format-Tok $m.ctx) ctx") | Where-Object { $_ }) -join '  ·  ' })
+            $tip = "$($m.id)`n$($m.server)"
+            if ($m.state -eq 'loading') { $right = 'loading' }
+            elseif ($m.state -eq 'sleeping') { $right = "asleep  ·  $right"; $tip += ', asleep: wakes on the next request' }
+            [void]$UI.LoadedList.Children.Add((New-Row (Get-ShortModel $m.id) $right $Colors.text2 $tip))
+        }
+        if ($llamaFresh -and $script:LlamaDenied) {
+            [void]$UI.LoadedList.Children.Add((New-Row 'llama.cpp refused the API key' '' $Colors.muted 'Check the key file in the settings'))
         }
     }
 
