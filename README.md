@@ -110,7 +110,7 @@ LM Studio's logs are in `%USERPROFILE%\.lmstudio\server-logs`. Some setups write
 `%USERPROFILE%\.lmstudio\apps\<name>\server-logs` instead (for example `apps\bionic`),
 and a computer can have both. LocalTokens finds and reads all of them, each separately,
 and the window follows whichever server wrote last. To add
-another folder, open the menu (gear or tray icon) → **Log folders and llama.cpp...** and paste its path.
+another folder, open the menu (gear or tray icon) → **Log folders and AI server...** and paste its path.
 
 **llama.cpp:** paste the folder its server logs are in. The files must follow LM Studio's
 layout: named like `2026-12-22.1.log` (month subfolders are fine), with a `[date time]` and
@@ -135,7 +135,7 @@ within a couple of seconds, without a restart. The common ones are also in the t
 |---|---|---|
 | `sessionMode` | `model` | `model`: a session restarts on a model load or switch. `server`: since the server started |
 | `autoDetect` | `true` | Find LM Studio's log folders automatically |
-| `logDirs` | `[]` | More server-logs folders to read; the **Log folders and llama.cpp...** window edits this list. E.g. `["D:\\LMStudio\\server-logs"]` |
+| `logDirs` | `[]` | More server-logs folders to read; the **Log folders and AI server...** window edits this list. E.g. `["D:\\LMStudio\\server-logs"]` |
 | `apiUrl` | `http://127.0.0.1:1234` | LM Studio's local server, used to list loaded models |
 | `apiToken` | `""` | Only if your LM Studio API requires a token |
 | `apiSeconds` | `30` | How often to ask which models are loaded. LM Studio logs each request, so keep it modest |
@@ -170,7 +170,7 @@ within a couple of seconds, without a restart. The common ones are also in the t
 - **"Server offline"**: neither LM Studio's server nor the llama.cpp one answers, or they're on
   other addresses (`apiUrl`, `llamaUrl`). Hover over the status for each one.
 - **"no LM Studio log folder found"**: LM Studio keeps its files somewhere else. Add the
-  server-logs folder in the menu → **Log folders and llama.cpp...**
+  server-logs folder in the menu → **Log folders and AI server...**
 
 ## Development
 
@@ -192,7 +192,7 @@ powershell -ExecutionPolicy Bypass -File tools\Package.ps1
 | `src\lib\sources.ps1` | Finding log folders, the reader's lifecycle, LM Studio's API |
 | `src\lib\logfolder.ps1` | Checking a pasted log folder |
 | `src\lib\llamacpp.ps1` | Asking a llama.cpp server what is loaded |
-| `src\lib\folders.ps1`, `src\folders.xaml` | The Log folders and llama.cpp window |
+| `src\lib\folders.ps1`, `src\folders.xaml` | The Log folders and AI server window |
 | `src\lib\view.ps1` | Drawing the window |
 | `src\lib\theme.ps1` | Colour themes and background patterns |
 | `src\lib\tray.ps1` | Tray icon, menu, CSV export, Start with Windows |

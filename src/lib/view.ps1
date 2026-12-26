@@ -119,7 +119,7 @@ function Update-View {
     # What both servers hold; an answer too old to trust counts as nothing.
     $servers = @($(if ($apiFresh) { $script:Loaded }; if ($llamaFresh) { $script:LlamaModels }) | Where-Object { $_ })
     $loaded = @($servers | Where-Object { $_.type -ne 'embeddings' -and $_.state -ne 'loading' })
-    $serverTip = "LM Studio: $(if ($apiFresh) { 'running' } else { 'not reachable' })`nllama.cpp: $(Get-LlamaSummary $script:Cfg.llamaUrl)"
+    $serverTip = "LM Studio: $(if ($apiFresh) { 'running' } else { 'not reachable' })`nLocal AI server: $(Get-LlamaSummary $script:Cfg.llamaUrl)"
 
     # --- status ---------------------------------------------------------------
     $offline = $false
@@ -251,7 +251,7 @@ function Update-View {
 
     $UI.LoadedList.Children.Clear()
     if (-not $apiFresh -and -not $llamaFresh) {
-        [void]$UI.LoadedList.Children.Add((New-Row 'no server reachable' '' $Colors.muted "LM Studio: $($script:Cfg.apiUrl)`nllama.cpp: $($script:Cfg.llamaUrl)"))
+        [void]$UI.LoadedList.Children.Add((New-Row 'no server reachable' '' $Colors.muted "LM Studio: $($script:Cfg.apiUrl)`nLocal AI server: $($script:Cfg.llamaUrl)"))
     } elseif (-not $servers.Count -and -not $script:LlamaDenied) {
         [void]$UI.LoadedList.Children.Add((New-Row 'nothing loaded' '' $Colors.muted))
     } else {
@@ -263,7 +263,7 @@ function Update-View {
             [void]$UI.LoadedList.Children.Add((New-Row (Get-ShortModel $m.id) $right $Colors.text2 $tip))
         }
         if ($llamaFresh -and $script:LlamaDenied) {
-            [void]$UI.LoadedList.Children.Add((New-Row 'llama.cpp refused the API key' '' $Colors.muted 'Check the key file in the settings'))
+            [void]$UI.LoadedList.Children.Add((New-Row 'AI server refused the API key' '' $Colors.muted 'Check the key file in the settings'))
         }
     }
 

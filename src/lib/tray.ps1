@@ -108,7 +108,7 @@ $miStartup.add_Click({ Set-StartWithWindows (-not (Test-StartWithWindows)) })
 $miExport = $menu.Items.Add('Export stats to CSV...')
 $miExport.add_Click({ Export-Stats })
 
-$miFolders = $menu.Items.Add('Log folders and llama.cpp...')
+$miFolders = $menu.Items.Add('Log folders and AI server...')
 $miFolders.add_Click({ Show-FoldersWindow })
 
 $miLogs = $menu.Items.Add('Open current log folder')

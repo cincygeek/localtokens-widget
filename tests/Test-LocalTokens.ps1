@@ -153,6 +153,11 @@ Check 'unloaded left out'  (@($ml | ForEach-Object { $_.id }) -join ',') 'b,c,d'
 Check 'states'             (@($ml | ForEach-Object { $_.state }) -join ',') 'sleeping,loading,loaded'
 Check 'context'            (@($ml | ForEach-Object { $_.ctx }) -join ',') '65536,4096,8192'
 Check 'quantization'       (@($ml | ForEach-Object { $_.quant }) -join ',') 'Q3_K_M,,Q8_0'
+$sw = '{"data":[{"id":"a","owned_by":"llama-swap","status":{"value":"loaded"}},{"id":"b","owned_by":"llama-swap","status":{"value":"loaded"}},{"id":"c","owned_by":"llama-swap","status":{"value":"loaded"}},{"id":"d","owned_by":"llama-swap","status":{"value":"unloaded"}}]}'
+$ml = @(ConvertFrom-LlamaModels $sw '{"running":[{"model":"a","state":"starting"},{"model":"b","state":"ready"},{"model":"c","state":"stopping"}]}')
+Check 'llama-swap states'  (@($ml | ForEach-Object { "$($_.id)=$($_.state)" }) -join ',') 'a=loading,b=loaded'
+Check 'llama-swap without /running' (@(ConvertFrom-LlamaModels $sw '') | ForEach-Object { $_.id }) 'a b c'
+Check 'llama-swap told apart' "$(Test-LlamaSwap $sw) $(Test-LlamaSwap '{"data":[{"id":"a","owned_by":"llamacpp"}]}')" 'True False'
 Check 'no address'         (Get-LlamaSummary '') 'not set'
 Check 'no answer'          (Get-LlamaSummary 'http://127.0.0.1:1') 'not reachable'
 

@@ -1,5 +1,5 @@
 ﻿# --------------------------------------------------------------- folders ----
-# The "Log folders and llama.cpp" window. Log folders: paste a server-logs folder (llama.cpp, another LM Studio
+# The "Log folders and AI server" window. Log folders: paste a server-logs folder (llama.cpp, another LM Studio
 # home) to have it read too. Saved as logDirs in config.json and applied at once.
 
 $script:FoldersWin = $null

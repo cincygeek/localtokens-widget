@@ -2,8 +2,9 @@
 
 ## Unreleased
 
+- Works with llama-swap in front of llama.cpp or other engines: a model being loaded shows as loading, not loaded. The server is now called "Local AI server" in the window and menu
 - llama.cpp server status next to LM Studio's: running or not, and which model is loaded, loading or asleep (`llamaUrl`, `llamaKeyFile`, also in the window below)
-- Log folders window (gear or tray menu -> **Log folders and llama.cpp...**): paste or browse to another server-logs folder, such as a llama.cpp server's, instead of editing `logDirs` by hand; see and remove the folders being read
+- Log folders window (gear or tray menu -> **Log folders and AI server...**): paste or browse to another server-logs folder, such as a llama.cpp server's, instead of editing `logDirs` by hand; see and remove the folders being read
 
 ## 0.2.0 - 2026-11-23
 
